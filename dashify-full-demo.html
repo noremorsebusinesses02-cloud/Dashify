@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashify — Full Platform Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --black: #0a0a0a; --white: #ffffff;
+  --gray-50: #f9f9f9; --gray-100: #f0f0f0; --gray-200: #e0e0e0;
+  --gray-400: #9a9a9a; --gray-600: #555;
+  --accent: #FF4D00; --green: #00B37E; --blue: #0066FF; --purple: #7C3AED;
+  --radius: 16px; --shadow: 0 4px 24px rgba(0,0,0,0.08); --shadow-lg: 0 12px 40px rgba(0,0,0,0.14);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'DM Sans',sans-serif; background:var(--gray-50); color:var(--black); min-height:100vh; overflow-x:hidden; }
+
+/* PORTAL SWITCHER */
+.portal-bar {
+  background: var(--black); padding: 10px 24px;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.portal-label { color: rgba(255,255,255,0.4); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-right: 4px; }
+.portal-btn {
+  padding: 6px 14px; border-radius: 20px; border: 1.5px solid rgba(255,255,255,0.15);
+  background: transparent; color: rgba(255,255,255,0.6); font-family:'DM Sans',sans-serif;
+  font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+}
+.portal-btn:hover { border-color: rgba(255,255,255,0.4); color: white; }
+.portal-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+.portal-btn[data-portal="restaurant"].active { background: var(--green); border-color: var(--green); }
+.portal-btn[data-portal="driver"].active { background: var(--blue); border-color: var(--blue); }
+
+/* SCREENS */
+.screen { display:none; animation: fadeIn 0.3s ease; }
+.screen.active { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+/* NAV */
+nav {
+  position:sticky; top:0; z-index:100;
+  background:rgba(255,255,255,0.94); backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--gray-100);
+  padding:0 24px; display:flex; align-items:center; justify-content:space-between; height:64px;
+}
+.logo { font-family:'Syne',sans-serif; font-weight:800; font-size:22px; letter-spacing:-0.5px; }
+.logo span { color:var(--accent); }
+.logo-badge { font-size:10px; font-weight:700; padding:2px 7px; border-radius:4px; margin-left:6px; vertical-align:middle; }
+.logo-badge.rest { background:#e6f9f3; color:var(--green); }
+.logo-badge.drv { background:#e6f0ff; color:var(--blue); }
+.nav-right { display:flex; align-items:center; gap:10px; }
+.nav-pill {
+  display:flex; align-items:center; gap:5px; background:var(--gray-100);
+  border-radius:8px; padding:6px 12px; font-size:13px; font-weight:500; cursor:pointer;
+}
+.cart-btn {
+  display:flex; align-items:center; gap:6px;
+  background:var(--black); color:white; border:none; border-radius:8px;
+  padding:8px 14px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:500;
+  cursor:pointer; transition:all 0.2s;
+}
+.cart-btn:hover { background:#222; transform:translateY(-1px); }
+.cart-count { background:var(--accent); color:white; border-radius:50%; width:18px; height:18px; font-size:11px; display:flex; align-items:center; justify-content:center; font-weight:700; }
+
+/* ═══════════════════════════════════════
+   CUSTOMER PORTAL
+═══════════════════════════════════════ */
+.hero {
+  background:var(--black); padding:56px 24px 48px; position:relative; overflow:hidden;
+}
+.hero::before {
+  content:''; position:absolute; top:-60px; right:-60px; width:320px; height:320px;
+  background:radial-gradient(circle,rgba(255,77,0,0.22) 0%,transparent 70%); border-radius:50%;
+}
+.hero-tag {
+  display:inline-flex; align-items:center; gap:6px;
+  background:rgba(255,77,0,0.15); color:var(--accent);
+  border-radius:20px; padding:4px 12px; font-size:12px; font-weight:600;
+  letter-spacing:0.5px; text-transform:uppercase; margin-bottom:16px;
+}
+.hero h1 { font-family:'Syne',sans-serif; font-weight:800; font-size:clamp(30px,5vw,50px); color:white; line-height:1.1; letter-spacing:-1px; margin-bottom:12px; }
+.hero h1 em { color:var(--accent); font-style:normal; }
+.hero p { color:rgba(255,255,255,0.5); font-size:15px; max-width:400px; margin-bottom:28px; line-height:1.6; }
+.search-bar {
+  display:flex; align-items:center; background:white; border-radius:12px;
+  padding:6px 6px 6px 16px; max-width:480px; box-shadow:0 8px 32px rgba(0,0,0,0.25);
+}
+.search-bar input { flex:1; border:none; outline:none; font-family:'DM Sans',sans-serif; font-size:14px; background:transparent; }
+.search-bar input::placeholder { color:var(--gray-400); }
+.search-bar button { background:var(--accent); color:white; border:none; border-radius:8px; padding:10px 18px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:500; cursor:pointer; }
+.stats-row { display:flex; gap:24px; margin-top:28px; flex-wrap:wrap; }
+.stat { color:white; }
+.stat strong { font-family:'Syne',sans-serif; font-size:20px; font-weight:800; display:block; }
+.stat span { font-size:12px; color:rgba(255,255,255,0.4); }
+
+.section { padding:28px 24px; }
+.section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+.section-title { font-family:'Syne',sans-serif; font-weight:700; font-size:19px; }
+.see-all { font-size:13px; color:var(--accent); font-weight:500; cursor:pointer; background:none; border:none; }
+.categories { display:flex; gap:10px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }
+.categories::-webkit-scrollbar { display:none; }
+.cat-chip {
+  display:flex; align-items:center; gap:6px; white-space:nowrap;
+  background:white; border:1.5px solid var(--gray-200); border-radius:24px;
+  padding:8px 16px; font-size:13px; font-weight:500; cursor:pointer; transition:all 0.2s; flex-shrink:0;
+}
+.cat-chip:hover,.cat-chip.active { background:var(--black); color:white; border-color:var(--black); }
+
+.restaurant-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:20px; }
+.restaurant-card {
+  background:white; border-radius:var(--radius); overflow:hidden; cursor:pointer;
+  box-shadow:var(--shadow); transition:transform 0.2s, box-shadow 0.2s;
+}
+.restaurant-card:hover { transform:translateY(-4px); box-shadow:var(--shadow-lg); }
+.card-img { width:100%; height:170px; background:var(--gray-100); display:flex; align-items:center; justify-content:center; font-size:60px; position:relative; }
+.card-badge { position:absolute; top:10px; left:10px; background:white; border-radius:6px; padding:3px 8px; font-size:11px; font-weight:600; color:var(--green); }
+.promo-badge { position:absolute; top:10px; right:10px; background:var(--accent); border-radius:6px; padding:3px 8px; font-size:11px; font-weight:600; color:white; }
+.card-body { padding:14px; }
+.card-name { font-family:'Syne',sans-serif; font-weight:700; font-size:15px; margin-bottom:4px; }
+.card-meta { display:flex; gap:10px; font-size:12px; color:var(--gray-600); margin-bottom:8px; }
+.star { color:#F5A623; }
+.card-tags { display:flex; gap:6px; flex-wrap:wrap; }
+.tag { background:var(--gray-100); border-radius:4px; padding:2px 8px; font-size:11px; color:var(--gray-600); }
+
+/* RESTAURANT DETAIL */
+.rest-hero { width:100%; height:200px; background:var(--gray-100); display:flex; align-items:center; justify-content:center; font-size:76px; position:relative; }
+.back-btn { position:absolute; top:14px; left:14px; background:white; border:none; border-radius:8px; width:36px; height:36px; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:var(--shadow); }
+.rest-info { padding:18px 24px; border-bottom:1px solid var(--gray-100); }
+.rest-name { font-family:'Syne',sans-serif; font-weight:800; font-size:24px; margin-bottom:6px; }
+.rest-meta { display:flex; gap:14px; font-size:13px; color:var(--gray-600); flex-wrap:wrap; }
+.menu-section { padding:20px 24px; }
+.menu-cat-title { font-family:'Syne',sans-serif; font-weight:700; font-size:16px; margin-bottom:12px; margin-top:22px; }
+.menu-cat-title:first-child { margin-top:0; }
+.menu-item { display:flex; align-items:center; gap:14px; padding:12px 0; border-bottom:1px solid var(--gray-100); }
+.menu-item:last-child { border-bottom:none; }
+.menu-emoji { font-size:36px; width:56px; height:56px; background:var(--gray-100); border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.menu-details { flex:1; }
+.menu-item-name { font-weight:600; font-size:14px; margin-bottom:3px; }
+.menu-item-desc { font-size:12px; color:var(--gray-600); line-height:1.5; margin-bottom:4px; }
+.menu-item-price { font-family:'Syne',sans-serif; font-weight:700; font-size:14px; }
+.add-btn { background:var(--black); color:white; border:none; border-radius:8px; width:32px; height:32px; font-size:20px; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; transition:all 0.2s; }
+.add-btn:hover { background:var(--accent); transform:scale(1.1); }
+.add-btn.added { background:var(--green); }
+
+/* CART */
+.cart-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:200; display:none; }
+.cart-overlay.open { display:block; }
+.cart-panel { position:fixed; right:0; top:0; bottom:0; width:min(420px,100vw); background:white; z-index:201; padding:24px; display:flex; flex-direction:column; gap:16px; transform:translateX(100%); transition:transform 0.3s ease; overflow-y:auto; }
+.cart-panel.open { transform:translateX(0); }
+.cart-header { display:flex; align-items:center; justify-content:space-between; }
+.cart-title { font-family:'Syne',sans-serif; font-weight:800; font-size:20px; }
+.close-btn { background:var(--gray-100); border:none; border-radius:8px; width:34px; height:34px; cursor:pointer; font-size:16px; display:flex; align-items:center; justify-content:center; }
+.cart-items { flex:1; display:flex; flex-direction:column; gap:12px; }
+.cart-item { display:flex; align-items:center; gap:10px; padding:10px; background:var(--gray-50); border-radius:10px; }
+.cart-item-emoji { font-size:26px; }
+.cart-item-info { flex:1; }
+.cart-item-name { font-weight:600; font-size:13px; }
+.cart-item-price { font-size:12px; color:var(--gray-600); }
+.qty-ctrl { display:flex; align-items:center; gap:6px; }
+.qty-btn { background:var(--gray-200); border:none; border-radius:6px; width:24px; height:24px; cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; transition:all 0.2s; }
+.qty-btn:hover { background:var(--black); color:white; }
+.qty-num { font-weight:700; font-size:13px; min-width:14px; text-align:center; }
+.cart-summary { border-top:1px solid var(--gray-100); padding-top:14px; display:flex; flex-direction:column; gap:7px; }
+.summary-row { display:flex; justify-content:space-between; font-size:14px; color:var(--gray-600); }
+.summary-row.total { color:var(--black); font-weight:700; font-size:15px; padding-top:7px; border-top:1px solid var(--gray-200); }
+.checkout-btn { background:var(--accent); color:white; border:none; border-radius:12px; padding:14px; font-family:'Syne',sans-serif; font-weight:700; font-size:15px; cursor:pointer; transition:all 0.2s; width:100%; margin-top:14px; }
+.checkout-btn:hover { background:#e03d00; transform:translateY(-2px); }
+.empty-cart { text-align:center; padding:40px 20px; color:var(--gray-400); }
+.empty-cart .icon { font-size:44px; margin-bottom:10px; }
+.empty-cart p { font-size:14px; }
+
+/* TRACKING */
+.tracking-screen { padding:24px; max-width:580px; margin:0 auto; }
+.tracking-screen h2 { font-family:'Syne',sans-serif; font-weight:800; font-size:22px; margin-bottom:4px; }
+.tracking-screen > p { color:var(--gray-600); font-size:13px; margin-bottom:24px; }
+.track-map { width:100%; height:190px; background:#e8f0e8; border-radius:var(--radius); margin-bottom:20px; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; }
+.track-map::before { content:''; position:absolute; inset:0; background:repeating-linear-gradient(0deg,transparent,transparent 28px,rgba(0,0,0,0.04) 28px,rgba(0,0,0,0.04) 29px),repeating-linear-gradient(90deg,transparent,transparent 28px,rgba(0,0,0,0.04) 28px,rgba(0,0,0,0.04) 29px); }
+.map-pin { position:absolute; font-size:28px; animation:pulse 1.5s infinite; }
+.map-pin.restaurant { top:42%; left:22%; }
+.map-pin.driver { top:48%; left:52%; animation-delay:0.5s; }
+.map-pin.home { top:30%; right:18%; }
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.2)} }
+.eta-card { background:var(--black); color:white; border-radius:var(--radius); padding:18px; text-align:center; margin-bottom:18px; }
+.eta-time { font-family:'Syne',sans-serif; font-size:44px; font-weight:800; color:var(--accent); line-height:1; }
+.eta-label { font-size:12px; color:rgba(255,255,255,0.45); margin-top:3px; }
+.driver-card { background:white; border-radius:var(--radius); padding:14px; display:flex; align-items:center; gap:12px; box-shadow:var(--shadow); margin-bottom:16px; }
+.driver-avatar { width:46px; height:46px; border-radius:50%; background:var(--gray-100); font-size:22px; display:flex; align-items:center; justify-content:center; }
+.driver-info { flex:1; }
+.driver-name { font-weight:700; font-size:14px; }
+.driver-sub { font-size:12px; color:var(--gray-600); }
+.driver-actions { display:flex; gap:7px; }
+.driver-action-btn { background:var(--gray-100); border:none; border-radius:8px; width:34px; height:34px; cursor:pointer; font-size:16px; display:flex; align-items:center; justify-content:center; transition:all 0.2s; }
+.driver-action-btn:hover { background:var(--black); color:white; }
+.track-steps { display:flex; flex-direction:column; gap:0; margin-bottom:20px; }
+.track-step { display:flex; gap:14px; }
+.step-indicator { display:flex; flex-direction:column; align-items:center; }
+.step-dot { width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0; }
+.step-dot.done { background:var(--green); color:white; }
+.step-dot.active { background:var(--accent); color:white; animation:pulseDot 1.2s infinite; }
+.step-dot.pending { background:var(--gray-200); color:var(--gray-400); }
+@keyframes pulseDot { 0%,100%{box-shadow:0 0 0 0 rgba(255,77,0,0.4)} 50%{box-shadow:0 0 0 8px rgba(255,77,0,0)} }
+.step-line { width:2px; flex:1; background:var(--gray-200); margin:2px 0; min-height:28px; }
+.step-line.done { background:var(--green); }
+.step-content { padding:2px 0 24px; }
+.step-label { font-weight:600; font-size:13px; margin-bottom:2px; }
+.step-sub { font-size:12px; color:var(--gray-600); }
+
+/* TOAST */
+.toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(80px); background:var(--black); color:white; border-radius:10px; padding:11px 18px; font-size:13px; font-weight:500; transition:transform 0.3s ease; z-index:400; white-space:nowrap; }
+.toast.show { transform:translateX(-50%) translateY(0); }
+
+/* ═══════════════════════════════════════
+   RESTAURANT PORTAL
+═══════════════════════════════════════ */
+.rp-layout { display:grid; grid-template-columns:240px 1fr; min-height:calc(100vh - 110px); }
+.rp-sidebar { background:white; border-right:1px solid var(--gray-100); padding:20px 0; position:sticky; top:64px; height:calc(100vh - 110px); overflow-y:auto; }
+.rp-sidebar-logo { padding:0 20px 20px; border-bottom:1px solid var(--gray-100); margin-bottom:12px; }
+.rp-sidebar-logo .rest-id { font-family:'Syne',sans-serif; font-weight:800; font-size:16px; }
+.rp-sidebar-logo .rest-sub { font-size:12px; color:var(--gray-600); }
+.rp-nav-item { display:flex; align-items:center; gap:10px; padding:11px 20px; font-size:14px; font-weight:500; cursor:pointer; transition:all 0.15s; color:var(--gray-600); border-left:3px solid transparent; }
+.rp-nav-item:hover { background:var(--gray-50); color:var(--black); }
+.rp-nav-item.active { background:#e6f9f3; color:var(--green); border-left-color:var(--green); font-weight:600; }
+.rp-nav-item .nav-icon { font-size:18px; width:24px; }
+.rp-main { padding:28px; background:var(--gray-50); }
+.rp-page { display:none; }
+.rp-page.active { display:block; animation:fadeIn 0.3s ease; }
+
+/* RP DASHBOARD */
+.rp-stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:14px; margin-bottom:28px; }
+.rp-stat-card { background:white; border-radius:var(--radius); padding:18px; box-shadow:var(--shadow); }
+.rp-stat-label { font-size:12px; color:var(--gray-600); margin-bottom:6px; }
+.rp-stat-value { font-family:'Syne',sans-serif; font-weight:800; font-size:26px; }
+.rp-stat-change { font-size:11px; margin-top:4px; }
+.rp-stat-change.up { color:var(--green); }
+.rp-stat-change.down { color:var(--accent); }
+
+/* RP ORDERS */
+.rp-orders { display:flex; flex-direction:column; gap:14px; }
+.rp-order-card { background:white; border-radius:var(--radius); padding:18px; box-shadow:var(--shadow); border-left:4px solid var(--gray-200); }
+.rp-order-card.new { border-left-color:var(--accent); }
+.rp-order-card.preparing { border-left-color:#F5A623; }
+.rp-order-card.ready { border-left-color:var(--green); }
+.rp-order-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.rp-order-id { font-family:'Syne',sans-serif; font-weight:700; font-size:15px; }
+.rp-order-time { font-size:12px; color:var(--gray-600); }
+.rp-order-badge { padding:4px 10px; border-radius:20px; font-size:11px; font-weight:700; }
+.rp-order-badge.new { background:#fff1ec; color:var(--accent); }
+.rp-order-badge.preparing { background:#fffbec; color:#b87d00; }
+.rp-order-badge.ready { background:#e6f9f3; color:var(--green); }
+.rp-order-items { font-size:13px; color:var(--gray-600); margin-bottom:12px; line-height:1.7; }
+.rp-order-footer { display:flex; align-items:center; justify-content:space-between; }
+.rp-order-total { font-family:'Syne',sans-serif; font-weight:700; font-size:16px; }
+.rp-order-actions { display:flex; gap:8px; }
+.rp-btn { padding:7px 14px; border-radius:8px; border:none; font-family:'DM Sans',sans-serif; font-size:12px; font-weight:600; cursor:pointer; transition:all 0.2s; }
+.rp-btn.accept { background:var(--green); color:white; }
+.rp-btn.accept:hover { background:#009b6d; }
+.rp-btn.ready-btn { background:#F5A623; color:white; }
+.rp-btn.ready-btn:hover { background:#d9911c; }
+.rp-btn.secondary { background:var(--gray-100); color:var(--black); }
+.rp-btn.secondary:hover { background:var(--gray-200); }
+
+/* RP MENU MANAGER */
+.rp-menu-list { display:flex; flex-direction:column; gap:10px; }
+.rp-menu-item { background:white; border-radius:12px; padding:14px; display:flex; align-items:center; gap:12px; box-shadow:var(--shadow); }
+.rp-menu-emoji { font-size:32px; width:50px; height:50px; background:var(--gray-50); border-radius:8px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.rp-menu-info { flex:1; }
+.rp-menu-name { font-weight:600; font-size:14px; }
+.rp-menu-price { font-size:13px; color:var(--gray-600); }
+.rp-toggle { position:relative; width:40px; height:22px; }
+.rp-toggle input { opacity:0; width:0; height:0; }
+.rp-slider { position:absolute; inset:0; background:var(--gray-200); border-radius:22px; cursor:pointer; transition:0.3s; }
+.rp-slider::before { content:''; position:absolute; width:16px; height:16px; background:white; border-radius:50%; left:3px; bottom:3px; transition:0.3s; }
+.rp-toggle input:checked + .rp-slider { background:var(--green); }
+.rp-toggle input:checked + .rp-slider::before { transform:translateX(18px); }
+
+/* RP ANALYTICS */
+.rp-chart { background:white; border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); margin-bottom:16px; }
+.rp-chart-title { font-family:'Syne',sans-serif; font-weight:700; font-size:15px; margin-bottom:16px; }
+.bar-chart { display:flex; align-items:flex-end; gap:8px; height:120px; }
+.bar-wrap { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.bar { width:100%; background:linear-gradient(to top, var(--green), #4dd9a8); border-radius:6px 6px 0 0; transition:height 0.8s ease; min-height:4px; }
+.bar-label { font-size:11px; color:var(--gray-600); }
+.bar-val { font-size:10px; font-weight:700; color:var(--green); }
+
+/* ═══════════════════════════════════════
+   DRIVER PORTAL
+═══════════════════════════════════════ */
+.drv-layout { max-width:480px; margin:0 auto; padding:20px; }
+.drv-status-card { background:white; border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); margin-bottom:18px; display:flex; align-items:center; justify-content:space-between; }
+.drv-avatar { width:52px; height:52px; background:var(--gray-100); border-radius:50%; font-size:24px; display:flex; align-items:center; justify-content:center; }
+.drv-info { flex:1; padding:0 14px; }
+.drv-name { font-family:'Syne',sans-serif; font-weight:700; font-size:16px; }
+.drv-sub { font-size:12px; color:var(--gray-600); }
+.drv-online-toggle { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.drv-online-toggle span { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; }
+.big-toggle { position:relative; width:52px; height:28px; }
+.big-toggle input { opacity:0; width:0; height:0; }
+.big-slider { position:absolute; inset:0; background:var(--gray-300,#ccc); border-radius:28px; cursor:pointer; transition:0.3s; }
+.big-slider::before { content:''; position:absolute; width:22px; height:22px; background:white; border-radius:50%; left:3px; bottom:3px; transition:0.3s; }
+.big-toggle input:checked + .big-slider { background:var(--blue); }
+.big-toggle input:checked + .big-slider::before { transform:translateX(24px); }
+
+.drv-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:18px; }
+.drv-stat { background:white; border-radius:12px; padding:14px; text-align:center; box-shadow:var(--shadow); }
+.drv-stat-val { font-family:'Syne',sans-serif; font-weight:800; font-size:20px; color:var(--blue); }
+.drv-stat-lbl { font-size:11px; color:var(--gray-600); margin-top:2px; }
+
+.drv-section-title { font-family:'Syne',sans-serif; font-weight:700; font-size:16px; margin-bottom:12px; }
+
+.drv-order-card { background:white; border-radius:var(--radius); padding:18px; box-shadow:var(--shadow); margin-bottom:14px; position:relative; overflow:hidden; }
+.drv-order-card::before { content:''; position:absolute; top:0; left:0; bottom:0; width:4px; background:var(--blue); }
+.drv-order-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; }
+.drv-order-id { font-family:'Syne',sans-serif; font-weight:700; font-size:15px; }
+.drv-earning { font-family:'Syne',sans-serif; font-weight:800; font-size:18px; color:var(--green); }
+.drv-route { display:flex; flex-direction:column; gap:10px; margin-bottom:14px; }
+.drv-route-item { display:flex; align-items:center; gap:10px; font-size:13px; }
+.drv-route-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.drv-route-dot.pickup { background:var(--accent); }
+.drv-route-dot.dropoff { background:var(--green); }
+.drv-route-label { color:var(--gray-600); font-size:11px; }
+.drv-route-addr { font-weight:500; }
+.drv-order-meta { display:flex; gap:14px; font-size:12px; color:var(--gray-600); margin-bottom:14px; }
+.drv-order-actions { display:flex; gap:8px; }
+.drv-btn { flex:1; padding:12px; border-radius:10px; border:none; font-family:'Syne',sans-serif; font-size:13px; font-weight:700; cursor:pointer; transition:all 0.2s; }
+.drv-btn.accept { background:var(--blue); color:white; }
+.drv-btn.accept:hover { background:#0052cc; }
+.drv-btn.decline { background:var(--gray-100); color:var(--gray-600); }
+.drv-btn.decline:hover { background:var(--gray-200); }
+.drv-btn.pickup-btn { background:var(--accent); color:white; }
+.drv-btn.deliver-btn { background:var(--green); color:white; }
+
+.drv-map { width:100%; height:180px; background:#dceeff; border-radius:var(--radius); position:relative; overflow:hidden; margin-bottom:14px; display:flex; align-items:center; justify-content:center; }
+.drv-map::before { content:''; position:absolute; inset:0; background:repeating-linear-gradient(0deg,transparent,transparent 26px,rgba(0,0,0,0.04) 26px,rgba(0,0,0,0.04) 27px),repeating-linear-gradient(90deg,transparent,transparent 26px,rgba(0,0,0,0.04) 26px,rgba(0,0,0,0.04) 27px); }
+.drv-you-pin { font-size:28px; position:absolute; animation:pulse 2s infinite; }
+
+.drv-history { display:flex; flex-direction:column; gap:8px; }
+.drv-history-item { background:white; border-radius:10px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; box-shadow:var(--shadow); }
+.drv-history-info { font-size:13px; }
+.drv-history-info strong { display:block; font-weight:600; }
+.drv-history-info span { color:var(--gray-600); font-size:12px; }
+.drv-history-earn { font-family:'Syne',sans-serif; font-weight:700; color:var(--green); font-size:15px; }
+
+/* PAGE HEADERS */
+.page-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:22px; }
+.page-title { font-family:'Syne',sans-serif; font-weight:800; font-size:22px; }
+.page-subtitle { color:var(--gray-600); font-size:13px; margin-top:2px; }
+.header-btn { padding:8px 16px; border-radius:8px; border:none; background:var(--green); color:white; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:600; cursor:pointer; }
+
+@media(max-width:700px) {
+  .rp-layout { grid-template-columns:1fr; }
+  .rp-sidebar { position:static; height:auto; display:flex; overflow-x:auto; border-right:none; border-bottom:1px solid var(--gray-100); padding:8px 0; }
+  .rp-sidebar-logo { display:none; }
+  .rp-nav-item { flex-shrink:0; border-left:none; border-bottom:3px solid transparent; }
+  .rp-nav-item.active { border-bottom-color:var(--green); border-left:none; }
+  .restaurant-grid { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- PORTAL SWITCHER -->
+<div class="portal-bar">
+  <span class="portal-label">Demo portals →</span>
+  <button class="portal-btn active" data-portal="customer" onclick="switchPortal('customer')">🛒 Customer</button>
+  <button class="portal-btn" data-portal="restaurant" onclick="switchPortal('restaurant')">🍽️ Restaurant</button>
+  <button class="portal-btn" data-portal="driver" onclick="switchPortal('driver')">🛵 Driver</button>
+</div>
+
+<!-- ══════════════════════════════════════
+     CUSTOMER PORTAL
+══════════════════════════════════════ -->
+<div id="portal-customer">
+
+<nav id="nav-customer">
+  <div class="logo">Dash<span>ify</span></div>
+  <div class="nav-right">
+    <div class="nav-pill">📍 Cape Town CBD ▾</div>
+    <button class="cart-btn" onclick="openCart()">🛒 Cart <span class="cart-count" id="cartCount">0</span></button>
+  </div>
+</nav>
+
+<div class="screen active" id="screen-home">
+  <div class="hero">
+    <div class="hero-tag">🔥 30 min avg delivery</div>
+    <h1>Food you <em>love,</em><br>delivered fast.</h1>
+    <p>Order from hundreds of restaurants and track your delivery live.</p>
+    <div class="search-bar">
+      <input type="text" placeholder="Search restaurants or dishes..."/>
+      <button>Search</button>
+    </div>
+    <div class="stats-row">
+      <div class="stat"><strong>340+</strong><span>Restaurants</span></div>
+      <div class="stat"><strong>28 min</strong><span>Avg delivery</span></div>
+      <div class="stat"><strong>4.8★</strong><span>App rating</span></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-header"><span class="section-title">Browse by category</span></div>
+    <div class="categories">
+      <div class="cat-chip active" onclick="filterCat(this,'all')"><span>🍽️</span> All</div>
+      <div class="cat-chip" onclick="filterCat(this,'burger')"><span>🍔</span> Burgers</div>
+      <div class="cat-chip" onclick="filterCat(this,'pizza')"><span>🍕</span> Pizza</div>
+      <div class="cat-chip" onclick="filterCat(this,'sushi')"><span>🍱</span> Sushi</div>
+      <div class="cat-chip" onclick="filterCat(this,'chicken')"><span>🍗</span> Chicken</div>
+      <div class="cat-chip" onclick="filterCat(this,'healthy')"><span>🥗</span> Healthy</div>
+      <div class="cat-chip" onclick="filterCat(this,'dessert')"><span>🍦</span> Desserts</div>
+    </div>
+  </div>
+  <div class="section" style="padding-top:0">
+    <div class="section-header"><span class="section-title">Popular near you</span><button class="see-all">See all</button></div>
+    <div class="restaurant-grid" id="restaurantGrid"></div>
+  </div>
+</div>
+
+<div class="screen" id="screen-restaurant">
+  <div class="rest-hero" id="restHero">
+    <button class="back-btn" onclick="showScreen('home')">←</button>
+    <span id="restEmoji">🍔</span>
+  </div>
+  <div class="rest-info">
+    <div class="rest-name" id="restName">Restaurant</div>
+    <div class="rest-meta">
+      <span>⭐ <span id="restRating">4.7</span></span>
+      <span>⏱️ <span id="restTime">25-35</span> min</span>
+      <span>🛵 R25 delivery</span>
+      <span>💰 Min R80</span>
+    </div>
+  </div>
+  <div class="menu-section" id="menuSection"></div>
+</div>
+
+<div class="screen" id="screen-tracking">
+  <div class="tracking-screen">
+    <h2>On the way! 🛵</h2>
+    <p>Order #DA-8821 · <strong id="trackRestName">Restaurant</strong></p>
+    <div class="track-map">
+      <span class="map-pin restaurant">🍔</span>
+      <span class="map-pin driver">🛵</span>
+      <span class="map-pin home">🏠</span>
+    </div>
+    <div class="eta-card">
+      <div class="eta-time" id="etaTimer">18</div>
+      <div class="eta-label">estimated minutes away</div>
+    </div>
+    <div class="driver-card">
+      <div class="driver-avatar">👨</div>
+      <div class="driver-info">
+        <div class="driver-name">Sipho M.</div>
+        <div class="driver-sub">⭐ 4.9 · Toyota Vios · CA 123-456</div>
+      </div>
+      <div class="driver-actions">
+        <button class="driver-action-btn">📞</button>
+        <button class="driver-action-btn">💬</button>
+      </div>
+    </div>
+    <div class="track-steps">
+      <div class="track-step">
+        <div class="step-indicator"><div class="step-dot done">✓</div><div class="step-line done"></div></div>
+        <div class="step-content"><div class="step-label">Order confirmed</div><div class="step-sub">14:32 · Payment received</div></div>
+      </div>
+      <div class="track-step">
+        <div class="step-indicator"><div class="step-dot done">✓</div><div class="step-line done"></div></div>
+        <div class="step-content"><div class="step-label">Restaurant accepted</div><div class="step-sub">14:34 · Preparing your food</div></div>
+      </div>
+      <div class="track-step">
+        <div class="step-indicator"><div class="step-dot active">🛵</div><div class="step-line"></div></div>
+        <div class="step-content"><div class="step-label">Driver picked up</div><div class="step-sub">14:48 · En route to you</div></div>
+      </div>
+      <div class="track-step">
+        <div class="step-indicator"><div class="step-dot pending">🏠</div></div>
+        <div class="step-content"><div class="step-label">Delivered</div><div class="step-sub">Estimated 15:06</div></div>
+      </div>
+    </div>
+    <button class="checkout-btn" onclick="showScreen('home')" style="background:var(--gray-100);color:var(--black)">← Back to home</button>
+  </div>
+</div>
+
+<!-- CART -->
+<div class="cart-overlay" id="cartOverlay" onclick="closeCart()"></div>
+<div class="cart-panel" id="cartPanel">
+  <div class="cart-header">
+    <div class="cart-title">Your Cart</div>
+    <button class="close-btn" onclick="closeCart()">✕</button>
+  </div>
+  <div class="cart-items" id="cartItems"><div class="empty-cart"><div class="icon">🛒</div><p>Your cart is empty.</p></div></div>
+  <div id="cartSummaryArea"></div>
+</div>
+
+</div><!-- /portal-customer -->
+
+<!-- ══════════════════════════════════════
+     RESTAURANT PORTAL
+══════════════════════════════════════ -->
+<div id="portal-restaurant" style="display:none">
+
+<nav>
+  <div class="logo">Dash<span>ify</span> <span class="logo-badge rest">Restaurant</span></div>
+  <div class="nav-right">
+    <div class="nav-pill" style="background:#e6f9f3;color:var(--green)">🟢 Open for orders</div>
+    <div class="nav-pill">🍔 Burger Republic</div>
+  </div>
+</nav>
+
+<div class="rp-layout">
+  <div class="rp-sidebar">
+    <div class="rp-sidebar-logo">
+      <div class="rest-id">Burger Republic</div>
+      <div class="rest-sub">Restaurant ID: #BR-002</div>
+    </div>
+    <div class="rp-nav-item active" onclick="rpNav(this,'rp-orders')"><span class="nav-icon">📋</span> Live Orders</div>
+    <div class="rp-nav-item" onclick="rpNav(this,'rp-menu')"><span class="nav-icon">🍽️</span> Menu Manager</div>
+    <div class="rp-nav-item" onclick="rpNav(this,'rp-analytics')"><span class="nav-icon">📊</span> Analytics</div>
+    <div class="rp-nav-item" onclick="rpNav(this,'rp-settings')"><span class="nav-icon">⚙️</span> Settings</div>
+  </div>
+  <div class="rp-main">
+
+    <!-- ORDERS PAGE -->
+    <div class="rp-page active" id="rp-orders">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Live Orders</div>
+          <div class="page-subtitle">3 active orders right now</div>
+        </div>
+        <button class="header-btn" style="background:var(--accent)">🔔 Sound On</button>
+      </div>
+      <div class="rp-orders">
+
+        <div class="rp-order-card new">
+          <div class="rp-order-top">
+            <span class="rp-order-id">#DA-8821</span>
+            <span class="rp-order-badge new">🔴 New Order</span>
+            <span class="rp-order-time">Just now</span>
+          </div>
+          <div class="rp-order-items">
+            × 2 Classic Smash Burger<br>
+            × 1 Crispy Fries<br>
+            × 2 Thick Milkshake
+          </div>
+          <div class="rp-order-footer">
+            <span class="rp-order-total">R304</span>
+            <div class="rp-order-actions">
+              <button class="rp-btn secondary" onclick="showToast('Order declined')">Decline</button>
+              <button class="rp-btn accept" onclick="this.closest('.rp-order-card').classList.remove('new');this.closest('.rp-order-card').classList.add('preparing');this.closest('.rp-order-card').querySelector('.rp-order-badge').className='rp-order-badge preparing';this.closest('.rp-order-card').querySelector('.rp-order-badge').textContent='🟡 Preparing';this.closest('.rp-order-actions').innerHTML=\'<button class=\"rp-btn ready-btn\" onclick=\"markReady(this)\">Mark Ready</button>\';showToast('✅ Order accepted!')">Accept</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rp-order-card preparing">
+          <div class="rp-order-top">
+            <span class="rp-order-id">#DA-8819</span>
+            <span class="rp-order-badge preparing">🟡 Preparing</span>
+            <span class="rp-order-time">8 min ago</span>
+          </div>
+          <div class="rp-order-items">
+            × 1 BBQ Bacon Stack<br>
+            × 1 Craft Lemonade
+          </div>
+          <div class="rp-order-footer">
+            <span class="rp-order-total">R127</span>
+            <div class="rp-order-actions">
+              <button class="rp-btn ready-btn" onclick="markReady(this)">Mark Ready</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rp-order-card ready">
+          <div class="rp-order-top">
+            <span class="rp-order-id">#DA-8815</span>
+            <span class="rp-order-badge ready">🟢 Ready for Pickup</span>
+            <span class="rp-order-time">18 min ago</span>
+          </div>
+          <div class="rp-order-items">
+            × 3 Classic Smash Burger<br>
+            × 3 Crispy Fries
+          </div>
+          <div class="rp-order-footer">
+            <span class="rp-order-total">R360</span>
+            <div class="rp-order-actions">
+              <span style="font-size:12px;color:var(--green)">Driver arriving in 4 min 🛵</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- MENU PAGE -->
+    <div class="rp-page" id="rp-menu">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Menu Manager</div>
+          <div class="page-subtitle">Toggle items on/off in real time</div>
+        </div>
+        <button class="header-btn">+ Add Item</button>
+      </div>
+      <div class="rp-menu-list" id="rpMenuList"></div>
+    </div>
+
+    <!-- ANALYTICS PAGE -->
+    <div class="rp-page" id="rp-analytics">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Analytics</div>
+          <div class="page-subtitle">Last 7 days performance</div>
+        </div>
+      </div>
+      <div class="rp-stats">
+        <div class="rp-stat-card"><div class="rp-stat-label">Today's Revenue</div><div class="rp-stat-value">R4,280</div><div class="rp-stat-change up">↑ 12% vs yesterday</div></div>
+        <div class="rp-stat-card"><div class="rp-stat-label">Orders Today</div><div class="rp-stat-value">47</div><div class="rp-stat-change up">↑ 8 more</div></div>
+        <div class="rp-stat-card"><div class="rp-stat-label">Avg Order Value</div><div class="rp-stat-value">R91</div><div class="rp-stat-change up">↑ R4</div></div>
+        <div class="rp-stat-card"><div class="rp-stat-label">Rating This Week</div><div class="rp-stat-value">4.8★</div><div class="rp-stat-change up">↑ 0.1</div></div>
+        <div class="rp-stat-card"><div class="rp-stat-label">Cancelled</div><div class="rp-stat-value">2</div><div class="rp-stat-change down">↑ 1 more</div></div>
+        <div class="rp-stat-card"><div class="rp-stat-label">Avg Prep Time</div><div class="rp-stat-value">14 min</div><div class="rp-stat-change up">↓ 2 min faster</div></div>
+      </div>
+      <div class="rp-chart">
+        <div class="rp-chart-title">Weekly Revenue (R)</div>
+        <div class="bar-chart" id="revenueChart"></div>
+      </div>
+      <div class="rp-chart">
+        <div class="rp-chart-title">Top Selling Items</div>
+        <div style="display:flex;flex-direction:column;gap:10px" id="topItems"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS PAGE -->
+    <div class="rp-page" id="rp-settings">
+      <div class="page-header"><div class="page-title">Settings</div></div>
+      <div style="display:flex;flex-direction:column;gap:14px;max-width:500px">
+        <div class="rp-order-card" style="border-left-color:var(--green)">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><strong>Restaurant Status</strong><div style="font-size:12px;color:var(--gray-600);margin-top:2px">Accept or pause incoming orders</div></div>
+            <label class="rp-toggle" style="width:50px;height:26px"><input type="checkbox" checked><span class="rp-slider"></span></label>
+          </div>
+        </div>
+        <div class="rp-order-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><strong>Order Notifications</strong><div style="font-size:12px;color:var(--gray-600);margin-top:2px">Sound & push alerts for new orders</div></div>
+            <label class="rp-toggle" style="width:50px;height:26px"><input type="checkbox" checked><span class="rp-slider"></span></label>
+          </div>
+        </div>
+        <div class="rp-order-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><strong>Auto-Accept Orders</strong><div style="font-size:12px;color:var(--gray-600);margin-top:2px">Automatically confirm incoming orders</div></div>
+            <label class="rp-toggle" style="width:50px;height:26px"><input type="checkbox"><span class="rp-slider"></span></label>
+          </div>
+        </div>
+        <div class="rp-order-card">
+          <div><strong>Preparation Time</strong><div style="font-size:12px;color:var(--gray-600);margin-top:6px;margin-bottom:8px">Shown to customers as estimated wait</div>
+          <select style="padding:8px 12px;border:1.5px solid var(--gray-200);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;background:white">
+            <option>10 minutes</option><option selected>15 minutes</option><option>20 minutes</option><option>25 minutes</option><option>30 minutes</option>
+          </select></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div><!-- /portal-restaurant -->
+
+<!-- ══════════════════════════════════════
+     DRIVER PORTAL
+══════════════════════════════════════ -->
+<div id="portal-driver" style="display:none">
+
+<nav>
+  <div class="logo">Dash<span>ify</span> <span class="logo-badge drv">Driver</span></div>
+  <div class="nav-right">
+    <div class="nav-pill">👨 Sipho M.</div>
+    <div class="nav-pill" style="background:#e6f0ff;color:var(--blue)">⭐ 4.9</div>
+  </div>
+</nav>
+
+<div class="drv-layout">
+
+  <div class="drv-status-card">
+    <div class="drv-avatar">👨</div>
+    <div class="drv-info">
+      <div class="drv-name">Sipho Mkhize</div>
+      <div class="drv-sub">Toyota Vios · CA 123-456</div>
+    </div>
+    <div class="drv-online-toggle">
+      <span id="onlineLabel" style="color:var(--blue)">ONLINE</span>
+      <label class="big-toggle"><input type="checkbox" checked id="onlineToggle" onchange="toggleOnline(this)"><span class="big-slider"></span></label>
+    </div>
+  </div>
+
+  <div class="drv-stats">
+    <div class="drv-stat"><div class="drv-stat-val">R680</div><div class="drv-stat-lbl">Today</div></div>
+    <div class="drv-stat"><div class="drv-stat-val">12</div><div class="drv-stat-lbl">Deliveries</div></div>
+    <div class="drv-stat"><div class="drv-stat-val">94%</div><div class="drv-stat-lbl">Acceptance</div></div>
+  </div>
+
+  <div class="drv-map">
+    <span class="drv-you-pin">🛵</span>
+  </div>
+
+  <div class="drv-section-title">📦 New Delivery Request</div>
+
+  <div class="drv-order-card" id="drvActiveOrder">
+    <div class="drv-order-header">
+      <div>
+        <div class="drv-order-id">#DA-8821</div>
+        <div style="font-size:12px;color:var(--gray-600);margin-top:2px">Burger Republic → Gardens, CT</div>
+      </div>
+      <div class="drv-earning">R38</div>
+    </div>
+    <div class="drv-route">
+      <div class="drv-route-item">
+        <div class="drv-route-dot pickup"></div>
+        <div>
+          <div class="drv-route-label">PICKUP</div>
+          <div class="drv-route-addr">Burger Republic, Long St, Cape Town</div>
+        </div>
+      </div>
+      <div class="drv-route-item">
+        <div class="drv-route-dot dropoff"></div>
+        <div>
+          <div class="drv-route-label">DROPOFF</div>
+          <div class="drv-route-addr">12 Kloof St, Gardens, Cape Town</div>
+        </div>
+      </div>
+    </div>
+    <div class="drv-order-meta">
+      <span>📏 2.4 km</span>
+      <span>⏱ ~12 min</span>
+      <span>🍔 3 items</span>
+    </div>
+    <div class="drv-order-actions" id="drvOrderActions">
+      <button class="drv-btn decline" onclick="declineOrder()">Decline</button>
+      <button class="drv-btn accept" onclick="acceptOrder()">Accept Delivery</button>
+    </div>
+  </div>
+
+  <div class="drv-section-title" style="margin-top:8px">📜 Today's Deliveries</div>
+  <div class="drv-history">
+    <div class="drv-history-item"><div class="drv-history-info"><strong>Pizza Palazzo → Woodstock</strong><span>Completed · 13:22 · 3.1 km</span></div><div class="drv-history-earn">R42</div></div>
+    <div class="drv-history-item"><div class="drv-history-info"><strong>Tokyo Bowl → Sea Point</strong><span>Completed · 12:05 · 4.8 km</span></div><div class="drv-history-earn">R55</div></div>
+    <div class="drv-history-item"><div class="drv-history-info"><strong>Green Bowl → CBD</strong><span>Completed · 11:14 · 1.2 km</span></div><div class="drv-history-earn">R28</div></div>
+    <div class="drv-history-item"><div class="drv-history-info"><strong>Burger Republic → Tamboerskloof</strong><span>Completed · 10:47 · 2.9 km</span></div><div class="drv-history-earn">R38</div></div>
+  </div>
+</div>
+</div><!-- /portal-driver -->
+
+<div class="toast" id="toast">✅ Done</div>
+
+<script>
+/* ── DATA ── */
+const restaurants = [
+  { id:1, name:"Burger Republic", emoji:"🍔", rating:4.8, time:"20-30", cat:"burger", promo:"Free delivery", tags:["American","Burgers","Fries"],
+    menu:[
+      { cat:"🔥 Popular", items:[
+        { name:"Classic Smash Burger", desc:"Double smash patty, American cheese, pickles, house sauce", price:85, emoji:"🍔" },
+        { name:"BBQ Bacon Stack", desc:"Crispy bacon, caramelised onion, BBQ sauce", price:99, emoji:"🥓" },
+        { name:"Crispy Fries", desc:"Seasoned golden fries with aioli", price:35, emoji:"🍟" },
+      ]},
+      { cat:"🥤 Drinks", items:[
+        { name:"Craft Lemonade", desc:"Fresh squeezed with mint", price:28, emoji:"🍋" },
+        { name:"Thick Milkshake", desc:"Vanilla, choc or strawberry", price:55, emoji:"🥤" },
+      ]}
+    ]
+  },
+  { id:2, name:"Pizza Palazzo", emoji:"🍕", rating:4.6, time:"30-45", cat:"pizza", promo:null, tags:["Italian","Pizza","Pasta"],
+    menu:[
+      { cat:"🍕 Pizzas", items:[
+        { name:"Margherita Classica", desc:"San Marzano tomato, fior di latte, fresh basil", price:95, emoji:"🍕" },
+        { name:"Pepperoni Inferno", desc:"Double pepperoni, jalapeño, honey drizzle", price:115, emoji:"🔥" },
+        { name:"Four Cheese", desc:"Mozzarella, gorgonzola, parmesan, ricotta", price:120, emoji:"🧀" },
+      ]},
+      { cat:"🍝 Pasta", items:[
+        { name:"Pasta Carbonara", desc:"Guanciale, eggs, pecorino, black pepper", price:105, emoji:"🍝" },
+      ]}
+    ]
+  },
+  { id:3, name:"Tokyo Bowl", emoji:"🍱", rating:4.9, time:"25-40", cat:"sushi", promo:"20% off", tags:["Japanese","Sushi","Ramen"],
+    menu:[
+      { cat:"🍣 Sushi", items:[
+        { name:"Salmon Avocado Roll (8pc)", desc:"Fresh salmon, avocado, sesame", price:125, emoji:"🍣" },
+        { name:"Dragon Roll (8pc)", desc:"Prawn tempura, cucumber, avocado top", price:145, emoji:"🐉" },
+        { name:"Edamame", desc:"Salted and steamed", price:35, emoji:"🫛" },
+      ]},
+      { cat:"🍜 Hot Bowls", items:[
+        { name:"Tonkotsu Ramen", desc:"Rich pork broth, chashu, soft egg, nori", price:115, emoji:"🍜" },
+      ]}
+    ]
+  },
+  { id:4, name:"Nando's Style", emoji:"🍗", rating:4.5, time:"20-35", cat:"chicken", promo:null, tags:["Chicken","Portuguese","Grills"],
+    menu:[
+      { cat:"🍗 Chicken", items:[
+        { name:"1/4 Chicken Spicy", desc:"Flame-grilled with peri-peri sauce", price:75, emoji:"🍗" },
+        { name:"Half Chicken", desc:"Your choice of flavour", price:130, emoji:"🔥" },
+      ]},
+      { cat:"🥗 Sides", items:[
+        { name:"Corn on the Cob", desc:"Chargrilled with herb butter", price:25, emoji:"🌽" },
+        { name:"Coleslaw", desc:"Creamy homemade slaw", price:20, emoji:"🥗" },
+      ]}
+    ]
+  },
+  { id:5, name:"Green Bowl", emoji:"🥗", rating:4.7, time:"15-25", cat:"healthy", promo:"Free delivery", tags:["Healthy","Salads","Wraps"],
+    menu:[
+      { cat:"🥗 Bowls", items:[
+        { name:"Power Protein Bowl", desc:"Quinoa, grilled chicken, roasted veg, tahini", price:95, emoji:"🥙" },
+        { name:"Mediterranean Salad", desc:"Feta, olives, cucumber, cherry tomato", price:85, emoji:"🥗" },
+      ]},
+      { cat:"🥤 Smoothies", items:[
+        { name:"Green Goddess", desc:"Spinach, banana, mango, coconut water", price:55, emoji:"🟢" },
+        { name:"Berry Blast", desc:"Mixed berries, chia, almond milk", price:55, emoji:"🫐" },
+      ]}
+    ]
+  },
+  { id:6, name:"Sweet Lab", emoji:"🍦", rating:4.8, time:"20-30", cat:"dessert", promo:"2-for-1 waffles", tags:["Desserts","Waffles","Ice Cream"],
+    menu:[
+      { cat:"🧇 Waffles", items:[
+        { name:"Classic Belgian Waffle", desc:"Whipped cream, maple syrup, strawberries", price:75, emoji:"🧇" },
+        { name:"Nutella Dream", desc:"Warm Nutella, banana, crushed Oreo", price:89, emoji:"🍫" },
+      ]},
+      { cat:"🍦 Ice Cream", items:[
+        { name:"Gelato 2 Scoops", desc:"Choose from 12 daily flavours", price:45, emoji:"🍨" },
+        { name:"Sundae Deluxe", desc:"3 scoops, hot fudge, nuts, cherry", price:65, emoji:"🍧" },
+      ]}
+    ]
+  },
+];
+
+let cart = [], currentRestaurant = null, etaInterval = null;
+
+/* ── PORTAL SWITCHING ── */
+function switchPortal(portal) {
+  ['customer','restaurant','driver'].forEach(p => {
+    document.getElementById('portal-'+p).style.display = p===portal ? 'block' : 'none';
+  });
+  document.querySelectorAll('.portal-btn').forEach(b => b.classList.toggle('active', b.dataset.portal===portal));
+  window.scrollTo(0,0);
+}
+
+/* ── CUSTOMER ── */
+function showScreen(id) {
+  document.querySelectorAll('#portal-customer .screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  window.scrollTo(0,0);
+  if (id==='tracking') startEta();
+}
+function filterCat(el, cat) {
+  document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderRestaurants(cat);
+}
+function renderRestaurants(cat='all') {
+  const grid = document.getElementById('restaurantGrid');
+  const filtered = cat==='all' ? restaurants : restaurants.filter(r => r.cat===cat);
+  grid.innerHTML = filtered.map(r => `
+    <div class="restaurant-card" onclick="openRestaurant(${r.id})">
+      <div class="card-img"><span style="font-size:60px">${r.emoji}</span>
+        <div class="card-badge">⚡ Open</div>
+        ${r.promo?`<div class="promo-badge">${r.promo}</div>`:''}
+      </div>
+      <div class="card-body">
+        <div class="card-name">${r.name}</div>
+        <div class="card-meta"><span><span class="star">★</span>${r.rating}</span><span>⏱ ${r.time}m</span><span>🛵 R25</span></div>
+        <div class="card-tags">${r.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+      </div>
+    </div>`).join('');
+}
+function openRestaurant(id) {
+  currentRestaurant = restaurants.find(r=>r.id===id);
+  document.getElementById('restEmoji').textContent = currentRestaurant.emoji;
+  document.getElementById('restName').textContent = currentRestaurant.name;
+  document.getElementById('restRating').textContent = currentRestaurant.rating;
+  document.getElementById('restTime').textContent = currentRestaurant.time;
+  document.getElementById('menuSection').innerHTML = currentRestaurant.menu.map(sec=>`
+    <div class="menu-cat-title">${sec.cat}</div>
+    ${sec.items.map(item=>`
+      <div class="menu-item">
+        <div class="menu-emoji">${item.emoji}</div>
+        <div class="menu-details">
+          <div class="menu-item-name">${item.name}</div>
+          <div class="menu-item-desc">${item.desc}</div>
+          <div class="menu-item-price">R${item.price}</div>
+        </div>
+        <button class="add-btn" onclick="addToCart('${currentRestaurant.name}','${item.name}',${item.price},'${item.emoji}',this)">+</button>
+      </div>`).join('')}`).join('');
+  showScreen('restaurant');
+}
+function addToCart(rest, name, price, emoji, btn) {
+  const ex = cart.find(i=>i.name===name);
+  if(ex) ex.qty++; else cart.push({restaurant:rest,name,price,emoji,qty:1});
+  btn.textContent='✓'; btn.classList.add('added');
+  setTimeout(()=>{btn.textContent='+';btn.classList.remove('added');},900);
+  updateCartCount(); showToast(`${emoji} ${name} added!`);
+}
+function updateCartCount() {
+  document.getElementById('cartCount').textContent = cart.reduce((a,i)=>a+i.qty,0);
+}
+function openCart() {
+  document.getElementById('cartOverlay').classList.add('open');
+  document.getElementById('cartPanel').classList.add('open');
+  renderCart();
+}
+function closeCart() {
+  document.getElementById('cartOverlay').classList.remove('open');
+  document.getElementById('cartPanel').classList.remove('open');
+}
+function renderCart() {
+  const c = document.getElementById('cartItems');
+  const s = document.getElementById('cartSummaryArea');
+  if(!cart.length) { c.innerHTML=`<div class="empty-cart"><div class="icon">🛒</div><p>Your cart is empty.</p></div>`; s.innerHTML=''; return; }
+  c.innerHTML = cart.map((item,i)=>`
+    <div class="cart-item">
+      <span class="cart-item-emoji">${item.emoji}</span>
+      <div class="cart-item-info"><div class="cart-item-name">${item.name}</div><div class="cart-item-price">R${item.price} each</div></div>
+      <div class="qty-ctrl">
+        <button class="qty-btn" onclick="changeQty(${i},-1)">−</button>
+        <span class="qty-num">${item.qty}</span>
+        <button class="qty-btn" onclick="changeQty(${i},1)">+</button>
+      </div>
+    </div>`).join('');
+  const sub=cart.reduce((a,i)=>a+i.price*i.qty,0), del=25, tot=sub+del;
+  const rn=cart[0]?.restaurant||'';
+  s.innerHTML=`
+    <div class="cart-summary">
+      <div class="summary-row"><span>Subtotal</span><span>R${sub}</span></div>
+      <div class="summary-row"><span>Delivery fee</span><span>R${del}</span></div>
+      <div class="summary-row total"><span>Total</span><span>R${tot}</span></div>
+    </div>
+    <button class="checkout-btn" onclick="checkout('${rn}')">Place Order · R${tot}</button>`;
+}
+function changeQty(i, d) {
+  cart[i].qty+=d; if(cart[i].qty<=0) cart.splice(i,1);
+  updateCartCount(); renderCart();
+}
+function checkout(rn) {
+  closeCart(); document.getElementById('trackRestName').textContent=rn||'Your Restaurant';
+  cart=[]; updateCartCount(); showScreen('tracking');
+}
+function startEta() {
+  let m=18; document.getElementById('etaTimer').textContent=m;
+  clearInterval(etaInterval);
+  etaInterval=setInterval(()=>{ if(m>1){m--;document.getElementById('etaTimer').textContent=m;}else clearInterval(etaInterval); },3000);
+}
+
+/* ── RESTAURANT PORTAL ── */
+function rpNav(el, pageId) {
+  document.querySelectorAll('.rp-nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.rp-page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+}
+function markReady(btn) {
+  const card = btn.closest('.rp-order-card');
+  card.classList.remove('preparing'); card.classList.add('ready');
+  card.querySelector('.rp-order-badge').className='rp-order-badge ready';
+  card.querySelector('.rp-order-badge').textContent='🟢 Ready for Pickup';
+  btn.closest('.rp-order-actions').innerHTML='<span style="font-size:12px;color:var(--green)">Driver notified 🛵</span>';
+  showToast('✅ Driver has been notified!');
+}
+
+function renderRpMenu() {
+  const items = restaurants[0].menu.flatMap(s=>s.items);
+  document.getElementById('rpMenuList').innerHTML = items.map((item,i)=>`
+    <div class="rp-menu-item">
+      <div class="rp-menu-emoji">${item.emoji}</div>
+      <div class="rp-menu-info">
+        <div class="rp-menu-name">${item.name}</div>
+        <div class="rp-menu-price">R${item.price}</div>
+      </div>
+      <label class="rp-toggle"><input type="checkbox" ${i!==2?'checked':''} onchange="showToast(this.checked?'✅ Item enabled':'⛔ Item hidden from menu')"><span class="rp-slider"></span></label>
+    </div>`).join('');
+}
+
+function renderAnalytics() {
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const vals=[2800,3200,2600,3800,4100,5200,4280];
+  const max=Math.max(...vals);
+  document.getElementById('revenueChart').innerHTML=days.map((d,i)=>`
+    <div class="bar-wrap">
+      <div class="bar-val">R${(vals[i]/1000).toFixed(1)}k</div>
+      <div class="bar" style="height:${(vals[i]/max)*100}px"></div>
+      <div class="bar-label">${d}</div>
+    </div>`).join('');
+  const top=[
+    {name:'Classic Smash Burger',emoji:'🍔',pct:78},
+    {name:'Crispy Fries',emoji:'🍟',pct:64},
+    {name:'Thick Milkshake',emoji:'🥤',pct:51},
+    {name:'BBQ Bacon Stack',emoji:'🥓',pct:43},
+  ];
+  document.getElementById('topItems').innerHTML=top.map(t=>`
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:20px">${t.emoji}</span>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:600;margin-bottom:4px">${t.name}</div>
+        <div style="background:var(--gray-100);border-radius:4px;height:6px">
+          <div style="width:${t.pct}%;background:var(--green);height:6px;border-radius:4px"></div>
+        </div>
+      </div>
+      <span style="font-size:12px;color:var(--gray-600);font-weight:600">${t.pct}%</span>
+    </div>`).join('');
+}
+
+/* ── DRIVER PORTAL ── */
+function toggleOnline(cb) {
+  const lbl=document.getElementById('onlineLabel');
+  lbl.textContent=cb.checked?'ONLINE':'OFFLINE';
+  lbl.style.color=cb.checked?'var(--blue)':'var(--gray-400)';
+  showToast(cb.checked?'🟢 You are now online':'⭕ You went offline');
+}
+let drvState='pending';
+function acceptOrder() {
+  drvState='accepted';
+  document.getElementById('drvOrderActions').innerHTML=`<button class="drv-btn pickup-btn" style="flex:1" onclick="pickupOrder()">📦 Confirm Pickup</button>`;
+  showToast('✅ Order accepted! Head to Burger Republic');
+}
+function pickupOrder() {
+  drvState='pickedup';
+  document.getElementById('drvOrderActions').innerHTML=`<button class="drv-btn deliver-btn" style="flex:1" onclick="deliverOrder()">✅ Mark as Delivered</button>`;
+  showToast('📦 Picked up! Head to dropoff');
+}
+function deliverOrder() {
+  drvState='done';
+  document.getElementById('drvActiveOrder').innerHTML=`
+    <div style="text-align:center;padding:20px">
+      <div style="font-size:44px;margin-bottom:10px">✅</div>
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:18px;margin-bottom:4px">Delivery Complete!</div>
+      <div style="color:var(--gray-600);font-size:13px;margin-bottom:14px">You earned <strong style="color:var(--green)">R38</strong> for this trip</div>
+      <button class="drv-btn accept" style="width:100%" onclick="resetOrder()">Find next delivery</button>
+    </div>`;
+}
+function declineOrder() {
+  document.getElementById('drvActiveOrder').innerHTML=`
+    <div style="text-align:center;padding:20px;color:var(--gray-400)">
+      <div style="font-size:36px;margin-bottom:8px">🔍</div>
+      <div style="font-size:14px">Looking for nearby deliveries...</div>
+    </div>`;
+  setTimeout(resetOrder, 2000);
+}
+function resetOrder() {
+  drvState='pending';
+  document.getElementById('drvActiveOrder').innerHTML=`
+    <div class="drv-order-header"><div><div class="drv-order-id">#DA-8825</div><div style="font-size:12px;color:var(--gray-600);margin-top:2px">Sweet Lab → De Waterkant</div></div><div class="drv-earning">R32</div></div>
+    <div class="drv-route">
+      <div class="drv-route-item"><div class="drv-route-dot pickup"></div><div><div class="drv-route-label">PICKUP</div><div class="drv-route-addr">Sweet Lab, Bree St, Cape Town</div></div></div>
+      <div class="drv-route-item"><div class="drv-route-dot dropoff"></div><div><div class="drv-route-label">DROPOFF</div><div class="drv-route-addr">8 Loader St, De Waterkant, CT</div></div></div>
+    </div>
+    <div class="drv-order-meta"><span>📏 1.8 km</span><span>⏱ ~9 min</span><span>🍦 2 items</span></div>
+    <div class="drv-order-actions" id="drvOrderActions">
+      <button class="drv-btn decline" onclick="declineOrder()">Decline</button>
+      <button class="drv-btn accept" onclick="acceptOrder()">Accept Delivery</button>
+    </div>`;
+  showToast('🔔 New delivery request!');
+}
+
+/* ── SHARED ── */
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+/* ── INIT ── */
+renderRestaurants();
+renderRpMenu();
+renderAnalytics();
+</script>
+</body>
+</html>
